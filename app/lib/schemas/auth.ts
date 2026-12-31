@@ -13,4 +13,10 @@ export const registerSchema = z.object({
     .max(100, 'Пароль слишком длинный'),
 });
 
+export const loginSchema = z.object({
+  email: z.string().trim().email('Введите корректный email'),
+  password: z.string().min(1, 'Введите пароль'),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;
