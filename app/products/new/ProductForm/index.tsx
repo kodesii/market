@@ -8,12 +8,13 @@ import Input from '@/app/components/Input';
 import Textarea from '@/app/components/Textarea';
 import FormPage from '@/app/components/FormPage';
 import ImageUploader from '@/app/components/ImageUploader';
+import type { UploaderImage } from '@/app/components/ImageUploader';
 import { useAlert } from '@/app/components/Alert';
 import { productSchema } from '@/app/lib/schemas/product';
 import type { ProductInput, ProductOutput } from '@/app/lib/schemas/product';
 
-type FormValues = ProductInput & { images: File[] };
-type SubmitValues = ProductOutput & { images: File[] };
+type FormValues = Omit<ProductInput, 'images'> & { images: UploaderImage[] };
+type SubmitValues = Omit<ProductOutput, 'images'> & { images: UploaderImage[] };
 
 export default function ProductForm() {
   const router = useRouter();
@@ -34,7 +35,10 @@ export default function ProductForm() {
     form.append('title', data.title);
     if (data.description) form.append('description', data.description);
     form.append('price', String(data.price));
-    data.images.forEach((file) => form.append('images', file));
+
+    for (const img of data.images) {
+      if (img.kind === 'file') form.append('images', img.file);
+    }
 
     const res = await fetch('/api/products', {
       method: 'POST',
@@ -69,7 +73,7 @@ export default function ProductForm() {
       <Input
         label="Цена"
         type="number"
-        placeholder="Укажите цену"
+        placeholder="0"
         error={errors.price?.message}
         {...register('price')}
       />
