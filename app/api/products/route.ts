@@ -12,6 +12,26 @@ import {
 
 const PRODUCT_DIR = path.join(process.cwd(), 'uploads', 'products');
 
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const cursor = searchParams.get('cursor');
+  const take = Math.min(Number(searchParams.get('take')) || 20, 50);
+
+  const items = await prisma.product.findMany({
+    orderBy: { createdAt: 'desc' },
+    include: { images: { orderBy: { order: 'asc' } } },
+    take: take + 1,
+    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+  });
+
+  const hasMore = items.length > take;
+
+  return NextResponse.json({
+    items: hasMore ? items.slice(0, take) : items,
+    hasMore,
+  });
+}
+
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) {
