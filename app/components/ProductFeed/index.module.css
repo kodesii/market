@@ -1,7 +1,42 @@
+.search {
+  position: relative;
+  margin-bottom: var(--sp-4);
+  max-width: 400px;
+}
+
+.searchIcon {
+  position: absolute;
+  left: var(--sp-3);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--fg-secondary);
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) calc(var(--sp-3) * 2 + 18px);
+  color: var(--fg);
+  background: var(--bg-secondary);
+  border: none;
+  border-radius: var(--radius-md);
+  outline: none;
+}
+
+.searchInput:focus {
+  background: var(--bg-tertiary);
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: var(--sp-4);
+}
+
+.empty {
+  padding: var(--sp-5);
+  text-align: center;
+  color: var(--fg-secondary);
 }
 
 .sentinel {

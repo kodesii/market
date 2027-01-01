@@ -18,6 +18,12 @@ const paths = {
       <circle cx="9" cy="9" r="2" />
     </>
   ),
+  search: (
+    <>
+      <path d="m21 21-4.34-4.34" />
+      <circle cx="11" cy="11" r="8" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 type Props = SVGProps<SVGSVGElement> & {
