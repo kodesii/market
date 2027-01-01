@@ -145,3 +145,38 @@ export async function PUT(
 
   return NextResponse.json({ product });
 }
+
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    return NextResponse.json({ error: 'Не авторизован' }, { status: 401 });
+  }
+  if (user.role !== 'ADMIN') {
+    return NextResponse.json({ error: 'Нет доступа' }, { status: 403 });
+  }
+
+  const { id } = await params;
+
+  const product = await prisma.product.findUnique({
+    where: { id },
+    include: { images: true },
+  });
+
+  if (!product) {
+    return NextResponse.json({ error: 'Товар не найден' }, { status: 404 });
+  }
+
+  for (const img of product.images) {
+    const name = img.url.split('/').pop();
+    if (name) {
+      await unlink(path.join(PRODUCT_DIR, name)).catch(() => {});
+    }
+  }
+
+  await prisma.product.delete({ where: { id } });
+  return NextResponse.json({ ok: true });
+}

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { prisma } from '@/app/lib/prisma';
 import { getCurrentUser } from '@/app/lib/auth/user';
 import ProductGallery from './ProductGallery';
+import DeleteProductButton from './DeleteProductButton';
 import styles from './page.module.css';
 
 type Props = {
@@ -33,12 +34,18 @@ export default async function ProductPage({ params }: Props) {
         <div className={styles.header}>
           <h1 className={styles.title}>{product.title}</h1>
           {canEdit && (
-            <Link
-              href={`/products/${product.id}/edit`}
-              className={styles.editLink}
-            >
-              Редактировать
-            </Link>
+            <div className={styles.actions}>
+              <Link
+                href={`/products/${product.id}/edit`}
+                className={styles.editLink}
+              >
+                Редактировать
+              </Link>
+              <DeleteProductButton
+                productId={product.id}
+                productTitle={product.title}
+              />
+            </div>
           )}
         </div>
         <div className={styles.price}>
