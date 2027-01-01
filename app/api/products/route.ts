@@ -1,7 +1,16 @@
 import { NextResponse } from 'next/server';
+import { writeFile, mkdir } from 'fs/promises';
+import path from 'path';
+import { randomUUID } from 'crypto';
 import { prisma } from '@/app/lib/prisma';
 import { getCurrentUser } from '@/app/lib/auth/user';
-import { productSchema } from '@/app/lib/schemas/product';
+import {
+  productSchema,
+  MAX_IMAGE_SIZE,
+  ALLOWED_IMAGE_TYPES,
+} from '@/app/lib/schemas/product';
+
+const PRODUCT_DIR = path.join(process.cwd(), 'uploads', 'products');
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
@@ -13,8 +22,35 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Доступ запрещён' }, { status: 403 });
   }
 
-  const body = await request.json();
-  const parsed = productSchema.safeParse(body);
+  const contentType = request.headers.get('content-type') ?? '';
+
+  let title: unknown;
+  let description: unknown;
+  let price: unknown;
+  let files: File[] = [];
+
+  if (contentType.includes('multipart/form-data')) {
+    const form = await request.formData();
+    title = form.get('title');
+    description = form.get('description') ?? undefined;
+    price = form.get('price');
+    files = form.getAll('images').filter((f): f is File => f instanceof File);
+  } else {
+    const body = await request.json();
+    title = body?.title;
+    description = body?.description;
+    price = body?.price;
+    if (Array.isArray(body?.images)) {
+      files = body.images.filter((f: unknown): f is File => f instanceof File);
+    }
+  }
+
+  const parsed = productSchema.safeParse({
+    title,
+    description,
+    price,
+    images: files,
+  });
 
   if (!parsed.success) {
     return NextResponse.json(
@@ -23,11 +59,41 @@ export async function POST(request: Request) {
     );
   }
 
+  for (const file of files) {
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      return NextResponse.json(
+        { error: 'Допустимы JPG, PNG, WEBP' },
+        { status: 400 },
+      );
+    }
+    if (file.size > MAX_IMAGE_SIZE) {
+      return NextResponse.json({ error: 'Файл больше 5 МБ' }, { status: 400 });
+    }
+  }
+
+  await mkdir(PRODUCT_DIR, { recursive: true });
+
+  const urls: string[] = [];
+
+  for (const file of files) {
+    const ext = file.name.split('.').pop()?.toLowerCase() ?? 'jpg';
+    const filename = `${randomUUID()}.${ext}`;
+    const buffer = Buffer.from(await file.arrayBuffer());
+    await writeFile(path.join(PRODUCT_DIR, filename), buffer);
+    urls.push(`/api/uploads/${filename}`);
+  }
+
   const product = await prisma.product.create({
     data: {
-      ...parsed.data,
+      title: parsed.data.title,
+      description: parsed.data.description,
+      price: parsed.data.price,
       authorId: user.id,
+      images: {
+        create: urls.map((url, order) => ({ url, order })),
+      },
     },
+    include: { images: true },
   });
 
   return NextResponse.json({ product });
